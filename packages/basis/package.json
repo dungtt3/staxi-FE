@@ -1,0 +1,28 @@
+{
+  "name": "@staxi/basis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Basis design system for staxi web apps: antd 6 default theme, the five layout layers, vi-VN formats, status vocabularies, data states, confirmations and Google Maps.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@vis.gl/react-google-maps": "1.10.2"
+  },
+  "peerDependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "antd": "^6.7.1",
+    "dayjs": "^1.11.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@ant-design/icons": "6.3.4",
+    "antd": "6.7.1",
+    "dayjs": "1.11.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

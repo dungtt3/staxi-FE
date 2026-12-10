@@ -1,0 +1,37 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+afterEach(() => cleanup());
+
+/** matchMedia that evaluates (min-width)/(max-width) against window.innerWidth, so antd breakpoints work in jsdom. */
+function matches(query: string): boolean {
+  const w = window.innerWidth;
+  return query.split(' and ').every((part) => {
+    const min = /min-width:\s*(\d+)px/.exec(part);
+    const max = /max-width:\s*(\d+)px/.exec(part);
+    if (min) return w >= Number(min[1]);
+    if (max) return w <= Number(max[1]);
+    return true;
+  });
+}
+
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  configurable: true,
+  value: (query: string) => ({
+    matches: matches(query),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }),
+});
+
+/** Sets the jsdom viewport width before rendering. */
+export function setViewport(width: number) {
+  Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
+}
