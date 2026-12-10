@@ -31,6 +31,7 @@ const PAGES: [string, string][] = [
   ['/accounting/receivables', 'Công nợ'],
   ['/accounting/invoices', 'Hoá đơn'],
   ['/accounting/invoices/inv-h9', '0001221 · 1C26TAA'],
+  ['/wallet', 'Ví'],
 ];
 
 /** Menu label selected for a route (detail pages select their list). */
@@ -52,7 +53,7 @@ describe('operations routes', () => {
     expect(screen.getAllByText(/Chi nhánh Hà Nội/).length).toBeGreaterThan(0);
   });
 
-  it.each(PAGES.filter(([p]) => !MENU_LABEL[p] && p !== '/dashboard' && p !== '/accounting/receivables'))('mobile: %s shows cards, not a table', async (path, title) => {
+  it.each(PAGES.filter(([p]) => !MENU_LABEL[p] && p !== '/dashboard' && p !== '/accounting/receivables' && p !== '/wallet'))('mobile: %s shows cards, not a table', async (path, title) => {
     setWidth(390);
     renderAt(path);
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
@@ -65,6 +66,14 @@ describe('operations routes', () => {
     renderAt('/accounting/receivables');
     expect(await screen.findByRole('heading', { name: 'Công nợ' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Tổng cộng')).toBeInTheDocument();
+    expect(document.querySelector('.ant-table')).toBeNull();
+  });
+
+  it('wallet: "Ví" is enabled; on mobile the history shows cards, not a table', async () => {
+    setWidth(390);
+    renderAt('/wallet');
+    expect(await screen.findByRole('heading', { name: 'Ví' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Giao dịch GD-88231')).toBeInTheDocument();
     expect(document.querySelector('.ant-table')).toBeNull();
   });
 

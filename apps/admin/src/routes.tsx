@@ -15,6 +15,7 @@ import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
 import { TrackingPage } from './pages/TrackingPage';
 import { VehiclesPage } from './pages/VehiclesPage';
+import { WalletPage } from './pages/WalletPage';
 
 function HeaderExtra() {
   const device = useDevice();
@@ -68,6 +69,7 @@ export const routes: RouteObject[] = [
       { path: 'accounting/receivables', element: <ReceivablesPage /> },
       { path: 'accounting/invoices', element: <InvoicesPage /> },
       { path: 'accounting/invoices/:id', element: <InvoiceDetailPage /> },
+      { path: 'wallet', element: <WalletPage /> },
       { path: 'tracking', element: <TrackingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

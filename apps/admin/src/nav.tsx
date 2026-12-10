@@ -25,7 +25,7 @@ export const NAV: NonNullable<MenuProps['items']> = [
       { key: '/accounting/invoices', label: 'Hoá đơn' },
     ],
   },
-  { key: '/wallet', icon: <WalletOutlined />, label: 'Ví', disabled: true },
+  { key: '/wallet', icon: <WalletOutlined />, label: 'Ví' },
   { key: '/reports', icon: <BarChartOutlined />, label: 'Báo cáo', disabled: true },
   { key: '/settings', icon: <SettingOutlined />, label: 'Cấu hình', disabled: true },
 ];

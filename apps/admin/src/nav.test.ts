@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parentKeyOf, selectedKeyOf } from './nav';
+import { NAV, parentKeyOf, selectedKeyOf } from './nav';
 
 describe('nav', () => {
   it('keeps "Chuyến hàng" selected on a shipment detail page', () => {
@@ -16,5 +16,10 @@ describe('nav', () => {
     expect(selectedKeyOf('/accounting/invoices/inv-h9')).toBe('/accounting/invoices');
     expect(parentKeyOf('/accounting/receivables')).toEqual(['accounting']);
     expect(selectedKeyOf('/accounting/receivables')).toBe('/accounting/receivables');
+  });
+  it('"Ví" is enabled and selects itself', () => {
+    expect(NAV.find((i) => i?.key === '/wallet')).not.toHaveProperty('disabled');
+    expect(selectedKeyOf('/wallet')).toBe('/wallet');
+    expect(parentKeyOf('/wallet')).toEqual([]);
   });
 });
