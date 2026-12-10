@@ -1,5 +1,5 @@
 import { AppRoot, TenantProvider } from '@staxi/basis';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { TENANTS } from '../mock/tenants';
@@ -48,4 +48,13 @@ describe('ShipmentDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'SHP-2026-000307' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Huỷ chuyến' })).not.toBeInTheDocument();
   });
+
+  it('R4: a tenant without active vehicles gets a hint in "Gán xe"', async () => {
+    renderAt('/shipments/s31', 'hp');
+    expect(await screen.findByRole('heading', { name: 'SHP-2026-000102' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /Gán xe/ })[0]);
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Chi nhánh chưa có xe đang hoạt động.')).toBeInTheDocument();
+  });
+
 });

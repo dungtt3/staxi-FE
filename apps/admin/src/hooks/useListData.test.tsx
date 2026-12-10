@@ -44,12 +44,17 @@ describe('useListData', () => {
     expect(result.current.rows).toEqual([1, 2]);
   });
 
-  it('reloads when deps change and ignores the superseded response', async () => {
+  it('shows loading (not refreshing) when deps change and ignores the superseded response', async () => {
     const pending: Record<string, (v: string[]) => void> = {};
     const { result, rerender } = renderHook(({ tenant }) => useListData(() => new Promise<string[]>((r) => { pending[tenant] = r; }), [tenant], false), { initialProps: { tenant: 'hn' } });
-    rerender({ tenant: 'hcm' });
-    await act(async () => pending.hcm(['hcm-1']));
     await act(async () => pending.hn(['hn-1']));
-    expect(result.current.rows).toEqual(['hcm-1']);
+    expect(result.current.status).toBe('ready');
+    rerender({ tenant: 'hcm' });
+    expect(result.current.status).toBe('loading');
+    rerender({ tenant: 'hp' });
+    await act(async () => pending.hp(['hp-1']));
+    await act(async () => pending.hcm(['hcm-1']));
+    expect(result.current.status).toBe('ready');
+    expect(result.current.rows).toEqual(['hp-1']);
   });
 });

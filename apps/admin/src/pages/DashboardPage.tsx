@@ -1,10 +1,9 @@
 import { CarOutlined, ClockCircleOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { ASSET_STATUS, DataState, formatDate, formatDateTime, formatNumber, formatPercent, PageContainer, Section, SHIPMENT_STATUS, useDevice, useTenant, type AssetStatus, type DataStatus } from '@staxi/basis';
-import { Badge, Button, Col, Flex, Progress, Row, Statistic, Table, theme, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Badge, Button, Card, Col, Flex, Progress, Row, Statistic, Table, theme, Typography } from 'antd';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { MOCK_TODAY, type Shipment } from '../mock/shipments';
+import { MOCK_TODAY, tenantDay, type Shipment } from '../mock/shipments';
 import { ServiceError } from '../services/common';
 import { dashboardStats, type DashboardStats } from '../services/shipments';
 import { CREATE_SHIPMENT } from './ShipmentsPage';
@@ -13,7 +12,7 @@ import { CREATE_SHIPMENT } from './ShipmentsPage';
 function WeekBars({ days }: { days: DashboardStats['last7Days'] }) {
   const { token } = theme.useToken();
   const max = Math.max(1, ...days.map((d) => d.count));
-  const today = dayjs(MOCK_TODAY).format('YYYY-MM-DD');
+  const today = tenantDay(MOCK_TODAY);
   return (
     <Flex align="end" gap={8} style={{ height: 180 }} role="list" aria-label="Số chuyến 7 ngày gần nhất">
       {days.map((d) => (
@@ -30,7 +29,7 @@ function WeekBars({ days }: { days: DashboardStats['last7Days'] }) {
             }}
           />
           <Typography.Text type={d.date === today ? undefined : 'secondary'} strong={d.date === today} style={{ fontSize: 12, marginTop: 4 }}>
-            {d.date === today ? 'Hôm nay' : dayjs(d.date).format('DD/MM')}
+            {d.date === today ? 'Hôm nay' : `${d.date.slice(8, 10)}/${d.date.slice(5, 7)}`}
           </Typography.Text>
         </Flex>
       ))}
@@ -56,15 +55,15 @@ export function DashboardPage() {
   const device = useDevice();
   const navigate = useNavigate();
   const { tenant } = useTenant();
-  const { token } = theme.useToken();
   const [stats, setStats] = useState<DashboardStats>();
   const [status, setStatus] = useState<DataStatus>('loading');
   const [error, setError] = useState<{ code?: number; requestId?: string; at?: Date }>();
   const seq = useRef(0);
 
-  const load = useCallback(async () => {
+  /** `fresh` (tenant changed) shows `loading` so the previous tenant's numbers are not shown as current. */
+  const load = useCallback(async (fresh = false) => {
     const n = ++seq.current;
-    setStatus((s) => (s === 'ready' ? 'refreshing' : 'loading'));
+    setStatus((s) => (!fresh && s === 'ready' ? 'refreshing' : 'loading'));
     try {
       const data = await dashboardStats(tenant.id);
       if (n !== seq.current) return;
@@ -77,7 +76,7 @@ export function DashboardPage() {
       setStatus('error');
     }
   }, [tenant.id]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(true); }, [load]);
 
   /** Every Section shows the same load state with its own retry. */
   const state = (objectName: string, s: DataStatus = status) => ({ status: s, objectName, error, onRetry: () => void load() });
@@ -109,25 +108,15 @@ export function DashboardPage() {
     />
   );
   const recentList = (
-    <Flex vertical>
-      {(stats?.recent ?? []).map((s, i) => (
-        <Flex
-          key={s.id}
-          role="link"
-          tabIndex={0}
-          justify="space-between"
-          align="center"
-          gap={8}
-          onClick={() => navigate(`/shipments/${s.id}`)}
-          onKeyDown={(e) => e.key === 'Enter' && navigate(`/shipments/${s.id}`)}
-          style={{ cursor: 'pointer', padding: '10px 0', borderTop: i ? `1px solid ${token.colorBorderSecondary}` : undefined }}
-        >
-          <div style={{ minWidth: 0 }}>
+    <Flex vertical gap={8}>
+      {(stats?.recent ?? []).map((s) => (
+        <Card key={s.id} size="small" hoverable onClick={() => navigate(`/shipments/${s.id}`)}>
+          <Flex justify="space-between" align="center" gap={8}>
             <Typography.Text strong>{s.code}</Typography.Text>
-            <Typography.Text type="secondary" ellipsis style={{ display: 'block' }}>{`${s.customerName} · ${formatDateTime(s.plannedAt)}`}</Typography.Text>
-          </div>
-          <Badge status={SHIPMENT_STATUS[s.status].badge} text={SHIPMENT_STATUS[s.status].label} style={{ flex: 'none' }} />
-        </Flex>
+            <Badge status={SHIPMENT_STATUS[s.status].badge} text={SHIPMENT_STATUS[s.status].label} style={{ flex: 'none' }} />
+          </Flex>
+          <Typography.Text type="secondary" ellipsis style={{ display: 'block' }}>{`${s.customerName} · ${formatDateTime(s.plannedAt)}`}</Typography.Text>
+        </Card>
       ))}
     </Flex>
   );

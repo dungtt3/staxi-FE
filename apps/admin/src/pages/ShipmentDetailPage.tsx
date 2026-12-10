@@ -1,4 +1,4 @@
-import { CarOutlined, CloseCircleOutlined, MoreOutlined, PhoneOutlined } from '@ant-design/icons';
+import { CarOutlined, CloseCircleOutlined, MoreOutlined } from '@ant-design/icons';
 import { DataState, formatDateTime, formatWeight, PageContainer, ReasonConfirmModal, Section, SHIPMENT_STATUS, useDevice, useTenant, type DataStatus } from '@staxi/basis';
 import { App, Button, Col, Descriptions, Dropdown, Empty, Flex, Modal, Result, Row, Select, Skeleton, Timeline, Typography } from 'antd';
 import dayjs from 'dayjs';
@@ -36,9 +36,10 @@ export function ShipmentDetailPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const seq = useRef(0);
 
-  const load = useCallback(async () => {
+  /** `fresh` (tenant or id changed) shows `loading`, so another tenant's shipment and its actions are never shown. */
+  const load = useCallback(async (fresh = false) => {
     const n = ++seq.current;
-    setStatus((s) => (s === 'ready' ? 'refreshing' : 'loading'));
+    setStatus((s) => (!fresh && s === 'ready' ? 'refreshing' : 'loading'));
     try {
       const s = await getShipment(tenant.id, id);
       if (n !== seq.current) return;
@@ -51,7 +52,7 @@ export function ShipmentDetailPage() {
       setStatus('error');
     }
   }, [tenant.id, id]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(true); }, [load]);
 
   const toList = () => navigate('/shipments');
   const breadcrumb = (code: string) => [{ title: 'Trang chủ' }, { title: 'Chuyến hàng', href: '/shipments', onClick: (e: MouseEvent) => { e.preventDefault(); toList(); } }, { title: code }];
@@ -159,7 +160,6 @@ export function ShipmentDetailPage() {
       ) : (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={s.status === 'cancelled' ? 'Chuyến đã huỷ' : 'Chưa gán xe'} />
       )}
-      {s.driverName && <Button block icon={<PhoneOutlined />} style={{ marginTop: 12 }}>Gọi tài xế</Button>}
     </Section>
   );
 

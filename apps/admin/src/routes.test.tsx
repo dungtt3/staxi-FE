@@ -64,4 +64,16 @@ describe('operations routes', () => {
     expect(await screen.findByText('Không tải được chuyến hàng')).toBeInTheDocument();
     expect(screen.getByText('Thử lại').closest('button')).toBeInTheDocument();
   });
+
+  it('R2: "Xoá bộ lọc" clears the search box and shows the list again', async () => {
+    setWidth(1280);
+    renderAt('/shipments');
+    await screen.findByText('SHP-2026-000318');
+    const box = screen.getByPlaceholderText('Mã chuyến, khách hàng, biển số') as HTMLInputElement;
+    fireEvent.change(box, { target: { value: 'khong-co-chuyen' } });
+    fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', keyCode: 13 });
+    fireEvent.click(await screen.findByText('Xoá bộ lọc'));
+    expect(await screen.findByText('SHP-2026-000318')).toBeInTheDocument();
+    expect(box.value).toBe('');
+  }, 20000);
 });

@@ -1,6 +1,6 @@
 import type { AssetStatus, ShipmentStatus } from '@staxi/basis';
 import dayjs from 'dayjs';
-import { MOCK_TODAY, SHIPMENTS, type Shipment, type ShipmentEvent } from '../mock/shipments';
+import { addDays, MOCK_TODAY, SHIPMENTS, tenantDay, tenantIso, type Shipment, type ShipmentEvent } from '../mock/shipments';
 import { failOnSearch, requestId, ServiceError, wait } from './common';
 import { findCustomer } from './customers';
 import { findVehicle, vehiclesOf } from './vehicles';
@@ -47,8 +47,8 @@ export async function listShipments(q: ShipmentQuery): Promise<Shipment[]> {
       (s) =>
         s.tenantId === q.tenantId &&
         (!q.status || q.status === 'all' || s.status === q.status) &&
-        (!q.from || dayjs(s.plannedAt).format('YYYY-MM-DD') >= q.from) &&
-        (!q.to || dayjs(s.plannedAt).format('YYYY-MM-DD') <= q.to) &&
+        (!q.from || tenantDay(s.plannedAt) >= q.from) &&
+        (!q.to || tenantDay(s.plannedAt) <= q.to) &&
         (!search || [s.code, s.customerName, s.plate ?? '', s.driverName ?? ''].some((f) => f.toLowerCase().includes(search))),
     )
     .sort(byPlannedDesc);
@@ -62,7 +62,7 @@ export async function getShipment(tenantId: string, id: string): Promise<Shipmen
 }
 
 function event(s: Shipment, status: ShipmentStatus, title: string, description?: string): ShipmentEvent {
-  return { id: `${s.id}-e${s.events.length + 1}-${Date.now()}`, at: dayjs().format('YYYY-MM-DDTHH:mm:ssZ'), status, title, description };
+  return { id: `${s.id}-e${s.events.length + 1}-${Date.now()}`, at: tenantIso(Date.now()), status, title, description };
 }
 
 function replace(next: Shipment): Shipment {
@@ -72,7 +72,7 @@ function replace(next: Shipment): Shipment {
 
 function nextCode(): string {
   const max = Math.max(0, ...store.map((s) => Number(s.code.slice(-6)) || 0));
-  return `SHP-${dayjs(MOCK_TODAY).year()}-${String(max + 1).padStart(6, '0')}`;
+  return `SHP-${MOCK_TODAY.slice(0, 4)}-${String(max + 1).padStart(6, '0')}`;
 }
 
 export async function createShipment(input: NewShipment): Promise<Shipment> {
@@ -80,7 +80,7 @@ export async function createShipment(input: NewShipment): Promise<Shipment> {
   const customer = findCustomer(input.customerId);
   if (!customer || customer.tenantId !== input.tenantId) throw new ServiceError('Khách hàng không thuộc chi nhánh này', 422, requestId());
   const id = `s${Date.now()}`;
-  const createdAt = dayjs().format('YYYY-MM-DDTHH:mm:ssZ');
+  const createdAt = tenantIso(Date.now());
   const created: Shipment = {
     id,
     tenantId: input.tenantId,
@@ -91,8 +91,8 @@ export async function createShipment(input: NewShipment): Promise<Shipment> {
     weightKg: input.weightKg,
     pickup: input.pickup,
     dropoff: input.dropoff,
-    plannedAt: input.plannedAt,
-    dueAt: dayjs(input.plannedAt).add(input.hours, 'hour').format('YYYY-MM-DDTHH:mm:ssZ'),
+    plannedAt: tenantIso(input.plannedAt),
+    dueAt: tenantIso(dayjs(input.plannedAt).add(input.hours, 'hour')),
     status: 'pending',
     createdAt,
     events: [{ id: `${id}-e1`, at: createdAt, status: 'pending', title: 'Tạo chuyến', description: `${customer.name} · ${input.cargo}` }],
@@ -148,18 +148,18 @@ export interface DashboardStats {
 /** Counts computed from the tenant's shipments and vehicles. */
 export async function dashboardStats(tenantId: string): Promise<DashboardStats> {
   await wait(500);
-  const today = dayjs(MOCK_TODAY);
+  const today = tenantDay(MOCK_TODAY);
   const ships = store.filter((s) => s.tenantId === tenantId).sort(byPlannedDesc);
   const vehicles = vehiclesOf(tenantId);
-  const day = (s: Shipment) => dayjs(s.plannedAt).format('YYYY-MM-DD');
+  const day = (s: Shipment) => tenantDay(s.plannedAt);
   const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const date = today.subtract(6 - i, 'day').format('YYYY-MM-DD');
+    const date = addDays(today, i - 6);
     return { date, count: ships.filter((s) => day(s) === date).length };
   });
   const delivered = ships.filter((s) => s.status === 'delivered' && s.deliveredAt);
   const onTime = delivered.filter((s) => !dayjs(s.deliveredAt).isAfter(dayjs(s.dueAt))).length;
   return {
-    today: ships.filter((s) => day(s) === today.format('YYYY-MM-DD')).length,
+    today: ships.filter((s) => day(s) === today).length,
     inTransit: ships.filter((s) => s.status === 'inTransit').length,
     incidents: ships.filter((s) => s.status === 'incident').length,
     pending: ships.filter((s) => s.status === 'pending').length,

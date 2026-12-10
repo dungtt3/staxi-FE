@@ -58,7 +58,19 @@ interface Seed {
   note?: string;
 }
 
-const t = (s: string) => dayjs(s).format('YYYY-MM-DDTHH:mm:ssZ');
+const TENANT_OFFSET_MS = 7 * 3_600_000;
+/** ISO time in the tenants' zone (UTC+7), independent of the machine's time zone. */
+export function tenantIso(value: dayjs.ConfigType): string {
+  return `${new Date(dayjs(value).valueOf() + TENANT_OFFSET_MS).toISOString().slice(0, 19)}+07:00`;
+}
+/** Calendar day `YYYY-MM-DD` of a tenant-zone ISO string (no local-zone conversion). */
+export const tenantDay = (iso: string) => iso.slice(0, 10);
+/** `YYYY-MM-DD` plus `n` days, computed on the date string alone. */
+export function addDays(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+const t = tenantIso;
 
 function build(s: Seed): Shipment {
   const customer = CUSTOMERS.find((c) => c.id === s.customerId)!;
