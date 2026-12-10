@@ -34,8 +34,17 @@ export interface Shipment {
   deliveredAt?: string;
   /** Incident or cancellation note. */
   note?: string;
+  /** Proof of delivery recorded by the driver app. */
+  pod?: ProofOfDelivery;
   createdAt: string;
   events: ShipmentEvent[];
+}
+
+/** Proof of delivery: who received the goods, photos (data URLs) and a note. */
+export interface ProofOfDelivery {
+  receiverName: string;
+  photos: string[];
+  note?: string;
 }
 
 /** "Today" of the mock data set (matches the vehicles' last update). */

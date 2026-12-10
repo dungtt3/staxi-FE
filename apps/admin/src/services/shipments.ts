@@ -1,6 +1,8 @@
 import type { AssetStatus, ShipmentStatus } from '@staxi/basis';
 import dayjs from 'dayjs';
-import { addDays, MOCK_TODAY, SHIPMENTS, tenantDay, tenantIso, type Shipment, type ShipmentEvent } from '../mock/shipments';
+import { DRIVERS } from '../mock/drivers';
+import { TENANTS } from '../mock/tenants';
+import { addDays, MOCK_TODAY, SHIPMENTS, tenantDay, tenantIso, type ProofOfDelivery, type Shipment, type ShipmentEvent } from '../mock/shipments';
 import { failOnSearch, requestId, ServiceError, wait } from './common';
 import { findCustomer } from './customers';
 import { findVehicle, vehiclesOf } from './vehicles';
@@ -35,6 +37,11 @@ export interface NewShipment {
 export const CANCELLABLE: ShipmentStatus[] = ['pending', 'assigned', 'inTransit', 'incident'];
 
 let store: Shipment[] = SHIPMENTS.map((s) => ({ ...s, events: [...s.events] }));
+
+/** Test helper: restores the seed data. */
+export function resetShipments(): void {
+  store = SHIPMENTS.map((s) => ({ ...s, events: [...s.events] }));
+}
 
 const byPlannedDesc = (a: Shipment, b: Shipment) => b.plannedAt.localeCompare(a.plannedAt);
 
@@ -181,4 +188,105 @@ export async function dashboardStats(tenantId: string): Promise<DashboardStats> 
     },
     recent: ships.slice(0, 5),
   };
+}
+
+// ——— Public WebView lookups (the link itself is the credential in this mock; no tenant switcher) ———
+
+/** Statuses in which a vehicle and driver are on the job (driver and plate are shown to the customer). */
+const ON_JOB: ShipmentStatus[] = ['assigned', 'inTransit', 'incident'];
+/** Statuses in which the driver can confirm delivery. */
+export const DELIVERABLE: ShipmentStatus[] = ['assigned', 'inTransit', 'incident'];
+
+/** What a customer may see of one shipment: no customer names, no event details, driver first name only. */
+export interface PublicTracking {
+  code: string;
+  status: ShipmentStatus;
+  /** Carrier (tenant) name, taken from the shipment. */
+  carrier: string;
+  cargo: string;
+  dropoff: string;
+  dueAt: string;
+  deliveredAt?: string;
+  /** Only while a vehicle is assigned. */
+  driverFirstName?: string;
+  plate?: string;
+  driverPhone?: string;
+  events: { id: string; at: string; status: ShipmentStatus; title: string }[];
+}
+
+/** Public timeline text per status: internal titles carry plates and names ("Gán xe 29H-…"), so they are never copied. */
+const PUBLIC_EVENT_TITLE: Record<ShipmentStatus, string> = {
+  pending: 'Đã tạo đơn',
+  assigned: 'Đã gán xe',
+  inTransit: 'Đã lấy hàng',
+  incident: 'Gặp sự cố',
+  delivered: 'Đã giao hàng',
+  cancelled: 'Đã huỷ',
+};
+
+/** Vietnamese given name: the last word of the full name. */
+export const firstName = (fullName: string) => fullName.trim().split(/\s+/).pop() ?? '';
+
+/** Public tracking by shipment code across tenants, or `undefined` for an unknown code. */
+export async function trackShipment(code: string): Promise<PublicTracking | undefined> {
+  await wait(400);
+  const s = store.find((x) => x.code.toLowerCase() === code.trim().toLowerCase());
+  if (!s) return undefined;
+  const onJob = ON_JOB.includes(s.status) && !!s.plate;
+  const driver = onJob && s.vehicleId ? DRIVERS.find((d) => d.vehicleId === s.vehicleId && d.tenantId === s.tenantId) : undefined;
+  return {
+    code: s.code,
+    status: s.status,
+    carrier: TENANTS.find((t) => t.id === s.tenantId)?.name ?? '',
+    cargo: s.cargo,
+    dropoff: s.dropoff,
+    dueAt: s.dueAt,
+    deliveredAt: s.deliveredAt,
+    driverFirstName: onJob && s.driverName ? firstName(s.driverName) : undefined,
+    plate: onJob ? s.plate : undefined,
+    driverPhone: driver?.phone,
+    events: s.events.map((e) => ({ id: e.id, at: e.at, status: e.status, title: PUBLIC_EVENT_TITLE[e.status] })),
+  };
+}
+
+/** What the driver app needs to confirm a delivery. */
+export interface DeliveryTask {
+  id: string;
+  code: string;
+  status: ShipmentStatus;
+  customerName: string;
+  cargo: string;
+  dropoff: string;
+  dueAt: string;
+  deliveredAt?: string;
+}
+
+/** A shipment for proof of delivery by id across tenants, or `undefined` for an unknown id. */
+export async function getDeliveryTask(id: string): Promise<DeliveryTask | undefined> {
+  await wait(400);
+  const s = store.find((x) => x.id === id);
+  return s && { id: s.id, code: s.code, status: s.status, customerName: s.customerName, cargo: s.cargo, dropoff: s.dropoff, dueAt: s.dueAt, deliveredAt: s.deliveredAt };
+}
+
+export const MAX_POD_PHOTOS = 3;
+
+/**
+ * Records proof of delivery and marks the shipment delivered.
+ * A receiver name of "loi" simulates a server error (503).
+ */
+export async function markDelivered(id: string, pod: ProofOfDelivery): Promise<DeliveryTask> {
+  await wait(600);
+  failOnSearch(pod.receiverName);
+  const s = store.find((x) => x.id === id);
+  if (!s) throw new ServiceError('Không tìm thấy chuyến hàng', 404, requestId());
+  if (!DELIVERABLE.includes(s.status)) throw new ServiceError(`Chuyến ${s.code} không còn chờ giao`, 409, requestId());
+  const receiverName = pod.receiverName.trim();
+  if (!receiverName) throw new ServiceError('Thiếu tên người nhận', 422, requestId());
+  if (!pod.photos.length || pod.photos.length > MAX_POD_PHOTOS) throw new ServiceError(`Cần từ 1 đến ${MAX_POD_PHOTOS} ảnh giao hàng`, 422, requestId());
+  const note = pod.note?.trim() || undefined;
+  const deliveredAt = tenantIso(Date.now());
+  const next: Shipment = { ...s, status: 'delivered', deliveredAt, pod: { receiverName, photos: [...pod.photos], note } };
+  next.events = [...s.events, event(s, 'delivered', 'Giao hàng thành công', [`Người nhận ${receiverName}`, `${pod.photos.length} ảnh`, note].filter(Boolean).join(' · '))];
+  replace(next);
+  return { id: next.id, code: next.code, status: next.status, customerName: next.customerName, cargo: next.cargo, dropoff: next.dropoff, dueAt: next.dueAt, deliveredAt };
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cancelInvoice, canCancel, getInvoice, listInvoices, receivablesLedger, reconcile, recordPayment, resetInvoices } from './invoices';
+import { cancelInvoice, canCancel, getInvoice, getPublicInvoice, listInvoices, ONLINE_PAYER, payInvoiceOnline, receivablesLedger, reconcile, recordPayment, resetInvoices } from './invoices';
 
 vi.mock('./common', async (importOriginal) => ({ ...(await importOriginal<typeof import('./common')>()), wait: () => Promise.resolve() }));
 
@@ -133,5 +133,38 @@ describe('invoices', () => {
     expect(one.kpis).toEqual(all.kpis);
     expect(one.kpis).toMatchObject({ customers: 5, overdue: all.totals.overdue });
     expect(one.totals.closing).toBe(25_230_000);
+  });
+});
+
+describe('public payment', () => {
+  it('R7: finds an issued invoice across tenants; drafts and unknown ids are not found', async () => {
+    expect(await getPublicInvoice('inv-m2')).toMatchObject({ number: '0000418', status: 'unpaid' });
+    expect(await getPublicInvoice('inv-h12')).toBeUndefined();
+    expect(await getPublicInvoice('nope')).toBeUndefined();
+  });
+
+  it('R7: the public invoice carries only what the page shows (no audit, payments or internal flags)', async () => {
+    const p = (await getPublicInvoice('inv-h13'))!;
+    expect(Object.keys(p).sort()).toEqual(['customerName', 'date', 'due', 'dueDate', 'id', 'number', 'paid', 'sellerName', 'series', 'status', 'total']);
+    for (const key of ['events', 'payments', 'voidReason', 'periodReconciled', 'storedStatus', 'seller', 'tenantId', 'customerTaxCode', 'lines']) expect(p).not.toHaveProperty(key);
+  });
+
+  it('R7: online payment records the full amount due as the customer; paid or void invoices refuse', async () => {
+    const before = (await getPublicInvoice('inv-h9'))!;
+    const after = await payInvoiceOnline('inv-h9', 'GW-1');
+    expect(after).toMatchObject({ status: 'paid', due: 0, paid: before.due });
+    const full = (await getInvoice('hn', 'inv-h9'))!;
+    expect(full.payments.at(-1)?.reference).toBe('Cổng thanh toán GW-1');
+    expect(full.events.at(-1)?.actor).toBe(ONLINE_PAYER);
+    await expect(payInvoiceOnline('inv-h9', 'GW-2')).rejects.toMatchObject({ code: 409 });
+    await expect(payInvoiceOnline('inv-h13', 'GW-3')).rejects.toMatchObject({ code: 409 });
+  });
+
+  it('R7: the amount due is read when the payment is recorded (a payment landing meanwhile is accounted for)', async () => {
+    const before = (await getPublicInvoice('inv-h9'))!;
+    const partial = recordPayment('inv-h9', { amount: 1_000_000, method: 'Tiền mặt' });
+    const online = payInvoiceOnline('inv-h9', 'GW-4');
+    await partial;
+    expect(await online).toMatchObject({ status: 'paid', due: 0, paid: before.due });
   });
 });

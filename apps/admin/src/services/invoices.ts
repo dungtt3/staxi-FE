@@ -109,6 +109,48 @@ export async function getInvoice(tenantId: string, id: string): Promise<InvoiceV
   return i && view(i);
 }
 
+/** What the public payment page may show of one invoice (no audit, payments, references or internal flags). */
+export interface PublicInvoice {
+  id: string;
+  number: string;
+  series: string;
+  sellerName: string;
+  customerName: string;
+  /** Ngày lập, `YYYY-MM-DD`. */
+  date: string;
+  dueDate: string;
+  total: number;
+  paid: number;
+  due: number;
+  status: InvoiceStatus;
+}
+
+function publicView(i: Invoice): PublicInvoice {
+  const v = view(i);
+  return { id: v.id, number: v.number, series: v.series, sellerName: v.seller.name, customerName: v.customerName, date: v.date, dueDate: v.dueDate, total: v.total, paid: v.paid, due: v.due, status: v.status };
+}
+
+/**
+ * An invoice by id across tenants for the public payment page (the link is the credential in this mock),
+ * or `undefined` for an unknown id or a draft (not issued yet).
+ */
+export async function getPublicInvoice(id: string): Promise<PublicInvoice | undefined> {
+  await wait(400);
+  const i = store.find((x) => x.id === id && x.status !== 'draft');
+  return i && publicView(i);
+}
+
+/** Actor of payments made by the customer through the payment gateway. */
+export const ONLINE_PAYER = 'Khách hàng (thanh toán trực tuyến)';
+
+/** Pays the amount due at the moment of recording, through the (mock) payment gateway. */
+export async function payInvoiceOnline(id: string, gatewayRef: string): Promise<PublicInvoice> {
+  await wait(400);
+  const due = view(find(id)).due;
+  applyPayment(id, { amount: due, method: 'Chuyển khoản', reference: `Cổng thanh toán ${gatewayRef}` }, ONLINE_PAYER);
+  return publicView(find(id));
+}
+
 /** Statuses (as shown) in which a payment can be recorded. */
 export const PAYABLE: InvoiceStatus[] = ['unpaid', 'partial', 'overdue'];
 /** Draft, or issued and unpaid with no payment yet in a period that is not reconciled. */
@@ -125,8 +167,8 @@ function replace(next: Invoice): InvoiceView {
   return view(next);
 }
 
-function audit(i: Invoice, action: string, detail?: string): AuditEntry {
-  return { id: `${i.id}-a${i.events.length + 1}-${Date.now()}`, at: nowIso(), actor: CURRENT_USER, action, detail, invoiceId: i.id };
+function audit(i: Invoice, action: string, detail?: string, actor = CURRENT_USER): AuditEntry {
+  return { id: `${i.id}-a${i.events.length + 1}-${Date.now()}`, at: nowIso(), actor, action, detail, invoiceId: i.id };
 }
 
 export const invoiceTitle = (i: Pick<Invoice, 'number' | 'series'>) => (i.number ? `${i.number} · ${i.series}` : 'Hoá đơn nháp');
@@ -134,6 +176,10 @@ export const invoiceTitle = (i: Pick<Invoice, 'number' | 'series'>) => (i.number
 /** Records a payment of 0 < amount ≤ due: `partial` when money is still due, else `paid`. */
 export async function recordPayment(id: string, input: NewPayment): Promise<InvoiceView> {
   await wait(400);
+  return applyPayment(id, input, CURRENT_USER);
+}
+
+function applyPayment(id: string, input: NewPayment, actor: string): InvoiceView {
   const i = find(id);
   const v = view(i);
   if (!PAYABLE.includes(v.status)) throw new ServiceError(`Hoá đơn ${invoiceTitle(i)} không còn khoản phải thu`, 409, requestId());
@@ -141,7 +187,7 @@ export async function recordPayment(id: string, input: NewPayment): Promise<Invo
   if (!(amount > 0) || amount > v.due) throw new ServiceError(`Số tiền phải lớn hơn 0 và không vượt quá ${money(v.due)}`, 422, requestId());
   const payment: Payment = { id: `${i.id}-p${i.payments.length + 1}-${Date.now()}`, at: nowIso(), amount, method: input.method, reference: input.reference?.trim() || undefined };
   const next: Invoice = { ...i, payments: [...i.payments, payment], status: amount === v.due ? 'paid' : 'partial' };
-  next.events = [...i.events, audit(i, `Ghi nhận thanh toán ${money(amount)}`, [payment.method, payment.reference].filter(Boolean).join(' · '))];
+  next.events = [...i.events, audit(i, `Ghi nhận thanh toán ${money(amount)}`, [payment.method, payment.reference].filter(Boolean).join(' · '), actor)];
   return replace(next);
 }
 

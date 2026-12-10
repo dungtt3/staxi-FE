@@ -32,6 +32,22 @@ npm run dev                             # http://localhost:5173
 
 Without `VITE_GOOGLE_MAPS_API_KEY` the tracking page shows the "map failed" state with a list fallback.
 
+## Screens (apps/admin)
+
+| Route | Page |
+|---|---|
+| `/login` | Sign-in (no Shell; mock auth — password `sai` fails) |
+| `/dashboard` | Tổng quan: KPIs, 7-day chart, recent shipments |
+| `/tracking` | Theo dõi xe: Google Maps, list fallback |
+| `/shipments`, `/shipments/:id` | Chuyến hàng: list, detail, Gán xe, Huỷ chuyến |
+| `/catalog/vehicles`, `/catalog/drivers`, `/catalog/customers` | Danh mục: CRUD |
+| `/accounting/receivables` | Công nợ: ledger, ageing, Đối soát |
+| `/accounting/invoices`, `/accounting/invoices/:id` | Hoá đơn: list, document, Ghi nhận thanh toán, Huỷ hoá đơn |
+| `/wallet` | Ví: balances, Nạp tiền (VietQR), Rút tiền with OTP (mock code `123456`), history |
+| `/reports` | Báo cáo: period/branch filters, trend, summary, CSV / print |
+| `/settings` | Cấu hình: grouped forms, unsaved-changes bar, history |
+| `/w/track/:code`, `/w/delivery/:shipmentId`, `/w/pay/:invoiceId` | In-app WebView pages on `WebShell` (add `?app=driver\|customer` plus `window.StaxiBridge` for in-app mode) |
+
 ## Layers
 
 Every page is `AppRoot` (L1) › `AppShell` or `WebShell` (L2) › `PageContainer` (L3) › `Section` (L4) › content (L5).
@@ -59,4 +75,4 @@ Every page is `AppRoot` (L1) › `AppShell` or `WebShell` (L2) › `PageContaine
 
 ## Data
 
-`apps/admin/src/services` holds typed services backed by in-memory mocks with latency. Replace their bodies with API calls and keep the signatures. Searching for `loi` on the Vehicles page simulates a server error.
+`apps/admin/src/services` holds typed services backed by in-memory mocks with latency. Replace their bodies with API calls and keep the signatures. Searching for `loi` in any list simulates a server error. All dates are compared in the tenant zone (+07:00).

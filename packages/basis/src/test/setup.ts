@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 afterEach(() => cleanup());
+
+/** findBy* / waitFor wait up to 5 s: page tests share CPU with the whole suite, and the 1 s default made them flaky. */
+configure({ asyncUtilTimeout: 5000 });
 
 /** matchMedia that evaluates (min-width)/(max-width) against window.innerWidth, so antd breakpoints work in jsdom. */
 function matches(query: string): boolean {

@@ -167,4 +167,23 @@ describe('operations routes', () => {
     expect(await screen.findByText('SHP-2026-000318')).toBeInTheDocument();
     expect(box.value).toBe('');
   }, 20000);
+
+  it('R2: the avatar menu "Đăng xuất" signs out to /login (no Shell there)', async () => {
+    setWidth(1280);
+    const router = renderAt('/dashboard');
+    expect(await screen.findByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản' }));
+    fireEvent.click(await screen.findByText('Đăng xuất'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
+    expect(document.querySelector('.ant-menu, .ant-layout-sider')).toBeNull();
+  });
+
+  it.each(['/w/track/SHP-2026-000318', '/w/delivery/s12', '/w/pay/inv-h9', '/w/khong-co'])('WebView %s renders in WebShell, not the admin Shell', async (path) => {
+    setWidth(1280);
+    renderAt(path);
+    expect(await screen.findByTestId('webshell-topbar')).toBeInTheDocument();
+    expect(document.querySelector('.ant-menu, .ant-layout-sider, .ant-breadcrumb')).toBeNull();
+    expect(document.querySelector('a[href^="/"]')).toBeNull();
+  });
 });
