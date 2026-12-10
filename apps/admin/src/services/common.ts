@@ -20,3 +20,12 @@ export function isFailSearch(search?: string): boolean {
 export function failOnSearch(search?: string): void {
   if (isFailSearch(search)) throw new ServiceError('Service unavailable', 503, requestId());
 }
+
+/** A CSV cell: text a spreadsheet would read as a formula gets a leading apostrophe; quoted when needed. */
+export function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+/** Rows of cells to CSV text (CRLF line ends). */
+export const toCsv = (rows: string[][]) => rows.map((l) => l.map(csvCell).join(',')).join('\r\n');

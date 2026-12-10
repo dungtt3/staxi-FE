@@ -54,6 +54,11 @@ export async function listShipments(q: ShipmentQuery): Promise<Shipment[]> {
     .sort(byPlannedDesc);
 }
 
+/** Current shipments of a tenant, without latency (for other mock services, e.g. reports). */
+export function shipmentsOf(tenantId: string): Shipment[] {
+  return store.filter((s) => s.tenantId === tenantId);
+}
+
 /** A shipment of the tenant, or `undefined` for an unknown id or another tenant's shipment. */
 export async function getShipment(tenantId: string, id: string): Promise<Shipment | undefined> {
   await wait(400);

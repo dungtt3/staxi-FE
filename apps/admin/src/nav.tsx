@@ -1,7 +1,7 @@
 import { AccountBookOutlined, BarChartOutlined, CarOutlined, DashboardOutlined, DatabaseOutlined, EnvironmentOutlined, SettingOutlined, WalletOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 
-/** Menu keys are route paths. Items without a page yet are disabled until their plan lands. */
+/** Menu keys are route paths. */
 export const NAV: NonNullable<MenuProps['items']> = [
   { key: '/dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
   { key: '/tracking', icon: <EnvironmentOutlined />, label: 'Theo dõi xe' },
@@ -26,8 +26,8 @@ export const NAV: NonNullable<MenuProps['items']> = [
     ],
   },
   { key: '/wallet', icon: <WalletOutlined />, label: 'Ví' },
-  { key: '/reports', icon: <BarChartOutlined />, label: 'Báo cáo', disabled: true },
-  { key: '/settings', icon: <SettingOutlined />, label: 'Cấu hình', disabled: true },
+  { key: '/reports', icon: <BarChartOutlined />, label: 'Báo cáo' },
+  { key: '/settings', icon: <SettingOutlined />, label: 'Cấu hình' },
 ];
 
 /** Parent submenu of a route, so the Sider opens it. */

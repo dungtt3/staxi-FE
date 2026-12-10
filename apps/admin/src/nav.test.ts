@@ -22,4 +22,11 @@ describe('nav', () => {
     expect(selectedKeyOf('/wallet')).toBe('/wallet');
     expect(parentKeyOf('/wallet')).toEqual([]);
   });
+  it('"Báo cáo" and "Cấu hình" are enabled and select themselves', () => {
+    for (const key of ['/reports', '/settings']) {
+      expect(NAV.find((i) => i?.key === key)).not.toHaveProperty('disabled');
+      expect(selectedKeyOf(key)).toBe(key);
+      expect(parentKeyOf(key)).toEqual([]);
+    }
+  });
 });

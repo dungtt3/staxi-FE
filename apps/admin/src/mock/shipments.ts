@@ -65,6 +65,8 @@ export function tenantIso(value: dayjs.ConfigType): string {
 }
 /** Calendar day `YYYY-MM-DD` of a tenant-zone ISO string (no local-zone conversion). */
 export const tenantDay = (iso: string) => iso.slice(0, 10);
+/** `2026-12-10T08:41:16+07:00` → `10/12/2026 08:41`, read in the tenant zone (independent of the machine zone). */
+export const tenantDateTime = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}`;
 /** `YYYY-MM-DD` plus `n` days, computed on the date string alone. */
 export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

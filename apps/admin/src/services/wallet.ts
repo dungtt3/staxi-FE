@@ -1,7 +1,9 @@
 import { formatMoney, formatNumber, WALLET_TX_STATUS } from '@staxi/basis';
 import { WALLET_TXS, WALLETS, type BankAccount, type WalletAccount, type WalletTx, type WalletTxType } from '../mock/wallet';
-import { MOCK_TODAY, tenantDay, tenantIso } from '../mock/shipments';
-import { failOnSearch, requestId, ServiceError, wait } from './common';
+import { MOCK_TODAY, tenantDateTime, tenantDay, tenantIso } from '../mock/shipments';
+import { failOnSearch, requestId, ServiceError, toCsv, wait } from './common';
+
+export { tenantDateTime };
 
 /**
  * The tenant's wallet with the platform. In-memory mock with latency; replace the bodies with API calls later and keep the signatures.
@@ -220,18 +222,9 @@ export async function getTransaction(tenantId: string, code: string): Promise<Wa
   return t && { ...t };
 }
 
-/** `2026-12-10T08:41:16+07:00` → `10/12/2026 08:41`, read in the tenant zone (independent of the machine zone). */
-export const tenantDateTime = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}`;
-
-/** Text cells that a spreadsheet would read as a formula get a leading apostrophe. */
-function csvCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
 /** Statement of the given rows as CSV: header row, vi-VN amounts (real minus sign for money out). */
 export function statementCsv(rows: WalletTxView[]): string {
   const header = ['Thời gian', 'Mã GD', 'Loại', 'Nội dung', 'Số tiền (₫)', 'Số dư sau (₫)', 'Trạng thái'];
   const lines = rows.map((t) => [tenantDateTime(t.at), t.code, WALLET_TX_TYPE[t.type].label, t.description, formatNumber(t.amount), formatNumber(t.balanceAfter), WALLET_TX_STATUS[t.status].label]);
-  return [header, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n');
+  return toCsv([header, ...lines]);
 }

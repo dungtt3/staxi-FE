@@ -32,6 +32,8 @@ const PAGES: [string, string][] = [
   ['/accounting/invoices', 'Hoá đơn'],
   ['/accounting/invoices/inv-h9', '0001221 · 1C26TAA'],
   ['/wallet', 'Ví'],
+  ['/reports', 'Báo cáo'],
+  ['/settings', 'Cấu hình'],
 ];
 
 /** Menu label selected for a route (detail pages select their list). */
@@ -53,7 +55,7 @@ describe('operations routes', () => {
     expect(screen.getAllByText(/Chi nhánh Hà Nội/).length).toBeGreaterThan(0);
   });
 
-  it.each(PAGES.filter(([p]) => !MENU_LABEL[p] && p !== '/dashboard' && p !== '/accounting/receivables' && p !== '/wallet'))('mobile: %s shows cards, not a table', async (path, title) => {
+  it.each(PAGES.filter(([p]) => !MENU_LABEL[p] && !['/dashboard', '/accounting/receivables', '/wallet', '/reports', '/settings'].includes(p)))('mobile: %s shows cards, not a table', async (path, title) => {
     setWidth(390);
     renderAt(path);
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
@@ -75,6 +77,31 @@ describe('operations routes', () => {
     expect(await screen.findByRole('heading', { name: 'Ví' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Giao dịch GD-88231')).toBeInTheDocument();
     expect(document.querySelector('.ant-table')).toBeNull();
+  });
+
+  it('reports and settings are enabled; on mobile the report filters sit behind "Bộ lọc" and settings groups in a Select', async () => {
+    setWidth(390);
+    renderAt('/reports');
+    expect(await screen.findByRole('heading', { name: 'Báo cáo' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Tổng cộng')).toBeInTheDocument();
+    expect(screen.getByText('Bộ lọc')).toBeInTheDocument();
+    expect(document.querySelector('.ant-table')).toBeNull();
+  });
+
+  it('settings: leaving through the menu with unsaved changes asks first', async () => {
+    setWidth(1280);
+    const router = renderAt('/settings');
+    const name = () => screen.getByLabelText('Tên chi nhánh') as HTMLInputElement;
+    await waitFor(() => expect(name().value).toBe('Chi nhánh Hà Nội'));
+    await waitFor(() => expect(document.querySelector('.ant-menu-item-selected')?.textContent).toBe('Cấu hình'));
+    fireEvent.change(name(), { target: { value: 'Chi nhánh Hà Nội mới' } });
+    await screen.findByText('Có thay đổi chưa lưu');
+    fireEvent.click(screen.getByText('Tổng quan', { selector: '.ant-menu-title-content, .ant-menu-title-content *' }));
+    expect((await screen.findAllByText('Lưu thay đổi trước khi rời trang?')).length).toBeGreaterThan(0);
+    expect(router.state.location.pathname).toBe('/settings');
+    fireEvent.click(screen.getByText('Bỏ thay đổi'));
+    expect(await screen.findByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/dashboard');
   });
 
   it('R10: an invoice detail opens "Kế toán" in the Sider', async () => {

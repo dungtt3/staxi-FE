@@ -97,6 +97,11 @@ export async function listInvoices(q: InvoiceQuery): Promise<InvoiceView[]> {
     );
 }
 
+/** Issued invoices (not draft or void) of a tenant, without latency (for other mock services, e.g. reports). */
+export function issuedInvoicesOf(tenantId: string): Invoice[] {
+  return store.filter((i) => i.tenantId === tenantId && isIssued(i)).map(clone);
+}
+
 /** An invoice of the tenant, or `undefined` for an unknown id or another tenant's invoice. */
 export async function getInvoice(tenantId: string, id: string): Promise<InvoiceView | undefined> {
   await wait(400);

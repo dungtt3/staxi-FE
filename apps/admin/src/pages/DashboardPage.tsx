@@ -1,40 +1,30 @@
 import { CarOutlined, ClockCircleOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { ASSET_STATUS, DataState, formatDate, formatDateTime, formatNumber, formatPercent, PageContainer, Section, SHIPMENT_STATUS, useDevice, useTenant, type AssetStatus, type DataStatus } from '@staxi/basis';
-import { Badge, Button, Card, Col, Flex, Progress, Row, Table, theme, Typography } from 'antd';
+import { Badge, Button, Card, Col, Flex, Progress, Row, Table, Typography } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { BarChart } from '../components/BarChart';
 import { Kpi } from '../components/Kpi';
 import { MOCK_TODAY, tenantDay, type Shipment } from '../mock/shipments';
 import { ServiceError } from '../services/common';
 import { dashboardStats, type DashboardStats } from '../services/shipments';
 import { CREATE_SHIPMENT } from './ShipmentsPage';
 
-/** 7-day bar chart drawn with flex columns; every bar carries its number and day as text. */
+/** 7-day bars: every bar carries its number and day as text; today is highlighted. */
 function WeekBars({ days }: { days: DashboardStats['last7Days'] }) {
-  const { token } = theme.useToken();
-  const max = Math.max(1, ...days.map((d) => d.count));
   const today = tenantDay(MOCK_TODAY);
   return (
-    <Flex align="end" gap={8} style={{ height: 180 }} role="list" aria-label="Số chuyến 7 ngày gần nhất">
-      {days.map((d) => (
-        <Flex key={d.date} vertical align="center" justify="end" style={{ flex: 1, height: '100%', minWidth: 0 }} role="listitem" aria-label={`${formatDate(d.date)}: ${d.count} chuyến`}>
-          <Typography.Text style={{ fontSize: 12 }}>{formatNumber(d.count)}</Typography.Text>
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 40,
-              height: `${(d.count / max) * 120}px`,
-              minHeight: 2,
-              borderRadius: `${token.borderRadiusSM}px ${token.borderRadiusSM}px 0 0`,
-              background: d.date === today ? token.colorPrimary : token.colorPrimaryBorder,
-            }}
-          />
-          <Typography.Text type={d.date === today ? undefined : 'secondary'} strong={d.date === today} style={{ fontSize: 12, marginTop: 4 }}>
-            {d.date === today ? 'Hôm nay' : `${d.date.slice(8, 10)}/${d.date.slice(5, 7)}`}
-          </Typography.Text>
-        </Flex>
-      ))}
-    </Flex>
+    <BarChart
+      label="Số chuyến 7 ngày gần nhất"
+      data={days.map((d) => ({
+        key: d.date,
+        label: d.date === today ? 'Hôm nay' : `${d.date.slice(8, 10)}/${d.date.slice(5, 7)}`,
+        value: d.count,
+        valueLabel: formatNumber(d.count),
+        ariaLabel: `${formatDate(d.date)}: ${d.count} chuyến`,
+        highlight: d.date === today,
+      }))}
+    />
   );
 }
 

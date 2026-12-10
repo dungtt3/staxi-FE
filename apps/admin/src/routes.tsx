@@ -11,6 +11,8 @@ import { InvoiceDetailPage } from './pages/InvoiceDetailPage';
 import { InvoicesPage } from './pages/InvoicesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ReceivablesPage } from './pages/ReceivablesPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
 import { TrackingPage } from './pages/TrackingPage';
@@ -70,6 +72,8 @@ export const routes: RouteObject[] = [
       { path: 'accounting/invoices', element: <InvoicesPage /> },
       { path: 'accounting/invoices/:id', element: <InvoiceDetailPage /> },
       { path: 'wallet', element: <WalletPage /> },
+      { path: 'reports', element: <ReportsPage /> },
+      { path: 'settings', element: <SettingsPage /> },
       { path: 'tracking', element: <TrackingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

@@ -3,6 +3,7 @@ import { Amount, DataState, EMPTY_VALUE, formatMoney, PageContainer, Section, ta
 import { Alert, App, Badge, Button, Card, Col, DatePicker, Descriptions, Drawer, Flex, Form, Input, InputNumber, Modal, QRCode, Row, Select, Steps, Table, Tag, theme, Tooltip, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { download } from '../download';
 import { useListData } from '../hooks/useListData';
 import { ServiceError } from '../services/common';
 import {
@@ -56,18 +57,6 @@ function TxAmount({ value }: { value: number }) {
 
 const TypeTag = ({ type }: { type: WalletTxType }) => <Tag color={WALLET_TX_TYPE[type].color} style={{ marginInlineEnd: 0 }}>{WALLET_TX_TYPE[type].label}</Tag>;
 const StatusBadge = ({ tx }: { tx: WalletTx }) => <Badge status={WALLET_TX_STATUS[tx.status].badge} text={WALLET_TX_STATUS[tx.status].label} />;
-
-/** Downloads text as a UTF-8 file (BOM so spreadsheet apps read Vietnamese). */
-function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob(['﻿', text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 /** WalletPage: balance first (available, on hold, credit line) with top-up and withdrawal, then the transaction history. */
 export function WalletPage() {

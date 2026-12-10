@@ -6,7 +6,7 @@ export { Content } from './layout/Content';
 export { WebShell, type WebShellProps } from './layout/WebShell';
 export { TenantSwitch, type TenantSwitchProps } from './layout/TenantSwitch';
 export { useDevice, deviceFromBreakpoints, type Device, type DeviceKind } from './layout/useDevice';
-export { TenantProvider, useTenant, useTenantSwitch, type Tenant, type TenantProviderProps } from './tenant/TenantContext';
+export { TenantProvider, useTenant, useTenantSwitch, type DirtyOptions, type SaveHandler, type Tenant, type TenantProviderProps } from './tenant/TenantContext';
 export * from './format';
 export * from './status';
 export { Amount, AMOUNT_NEGATIVE, AMOUNT_POSITIVE, type AmountProps } from './money/Amount';
