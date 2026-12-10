@@ -16,7 +16,15 @@ export const NAV: NonNullable<MenuProps['items']> = [
       { key: '/catalog/customers', label: 'Khách hàng' },
     ],
   },
-  { key: 'accounting', icon: <AccountBookOutlined />, label: 'Kế toán', disabled: true },
+  {
+    key: 'accounting',
+    icon: <AccountBookOutlined />,
+    label: 'Kế toán',
+    children: [
+      { key: '/accounting/receivables', label: 'Công nợ' },
+      { key: '/accounting/invoices', label: 'Hoá đơn' },
+    ],
+  },
   { key: '/wallet', icon: <WalletOutlined />, label: 'Ví', disabled: true },
   { key: '/reports', icon: <BarChartOutlined />, label: 'Báo cáo', disabled: true },
   { key: '/settings', icon: <SettingOutlined />, label: 'Cấu hình', disabled: true },
@@ -24,10 +32,14 @@ export const NAV: NonNullable<MenuProps['items']> = [
 
 /** Parent submenu of a route, so the Sider opens it. */
 export function parentKeyOf(path: string): string[] {
-  return path.startsWith('/catalog/') ? ['catalog'] : [];
+  if (path.startsWith('/catalog/')) return ['catalog'];
+  if (path.startsWith('/accounting/')) return ['accounting'];
+  return [];
 }
 
 /** Menu key for a route: detail pages select their list (`/shipments/:id` → `/shipments`). */
 export function selectedKeyOf(path: string): string {
-  return path.startsWith('/shipments/') ? '/shipments' : path;
+  if (path.startsWith('/shipments/')) return '/shipments';
+  if (path.startsWith('/accounting/invoices/')) return '/accounting/invoices';
+  return path;
 }

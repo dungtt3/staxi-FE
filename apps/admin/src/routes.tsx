@@ -7,7 +7,10 @@ import { NAV, parentKeyOf, selectedKeyOf } from './nav';
 import { CustomersPage } from './pages/CustomersPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DriversPage } from './pages/DriversPage';
+import { InvoiceDetailPage } from './pages/InvoiceDetailPage';
+import { InvoicesPage } from './pages/InvoicesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ReceivablesPage } from './pages/ReceivablesPage';
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
 import { TrackingPage } from './pages/TrackingPage';
@@ -62,6 +65,9 @@ export const routes: RouteObject[] = [
       { path: 'catalog/vehicles', element: <VehiclesPage /> },
       { path: 'catalog/drivers', element: <DriversPage /> },
       { path: 'catalog/customers', element: <CustomersPage /> },
+      { path: 'accounting/receivables', element: <ReceivablesPage /> },
+      { path: 'accounting/invoices', element: <InvoicesPage /> },
+      { path: 'accounting/invoices/:id', element: <InvoiceDetailPage /> },
       { path: 'tracking', element: <TrackingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

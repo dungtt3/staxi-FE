@@ -11,4 +11,10 @@ describe('nav', () => {
     expect(parentKeyOf('/catalog/customers')).toEqual(['catalog']);
     expect(parentKeyOf('/dashboard')).toEqual([]);
   });
+  it('R10: an invoice detail opens "Kế toán" and selects "Hoá đơn"', () => {
+    expect(parentKeyOf('/accounting/invoices/inv-h9')).toEqual(['accounting']);
+    expect(selectedKeyOf('/accounting/invoices/inv-h9')).toBe('/accounting/invoices');
+    expect(parentKeyOf('/accounting/receivables')).toEqual(['accounting']);
+    expect(selectedKeyOf('/accounting/receivables')).toBe('/accounting/receivables');
+  });
 });

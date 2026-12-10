@@ -1,8 +1,9 @@
 import { CarOutlined, ClockCircleOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { ASSET_STATUS, DataState, formatDate, formatDateTime, formatNumber, formatPercent, PageContainer, Section, SHIPMENT_STATUS, useDevice, useTenant, type AssetStatus, type DataStatus } from '@staxi/basis';
-import { Badge, Button, Card, Col, Flex, Progress, Row, Statistic, Table, theme, Typography } from 'antd';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Badge, Button, Card, Col, Flex, Progress, Row, Table, theme, Typography } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Kpi } from '../components/Kpi';
 import { MOCK_TODAY, tenantDay, type Shipment } from '../mock/shipments';
 import { ServiceError } from '../services/common';
 import { dashboardStats, type DashboardStats } from '../services/shipments';
@@ -33,19 +34,6 @@ function WeekBars({ days }: { days: DashboardStats['last7Days'] }) {
           </Typography.Text>
         </Flex>
       ))}
-    </Flex>
-  );
-}
-
-function Kpi({ title, value, suffix, icon, hint }: { title: string; value?: string; suffix?: ReactNode; icon: ReactNode; hint?: ReactNode }) {
-  const { token } = theme.useToken();
-  return (
-    <Flex justify="space-between" align="start" gap={8}>
-      <div style={{ minWidth: 0 }}>
-        <Statistic title={title} value={value} formatter={() => value} suffix={suffix} />
-        {hint && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{hint}</Typography.Text>}
-      </div>
-      <div style={{ fontSize: 20, color: token.colorTextTertiary }}>{icon}</div>
     </Flex>
   );
 }

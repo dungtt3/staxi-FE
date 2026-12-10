@@ -28,7 +28,13 @@ const PAGES: [string, string][] = [
   ['/shipments/s12', 'SHP-2026-000318'],
   ['/catalog/drivers', 'Tài xế'],
   ['/catalog/customers', 'Khách hàng'],
+  ['/accounting/receivables', 'Công nợ'],
+  ['/accounting/invoices', 'Hoá đơn'],
+  ['/accounting/invoices/inv-h9', '0001221 · 1C26TAA'],
 ];
+
+/** Menu label selected for a route (detail pages select their list). */
+const MENU_LABEL: Record<string, string> = { '/shipments/s12': 'Chuyến hàng', '/accounting/invoices/inv-h9': 'Hoá đơn' };
 
 describe('operations routes', () => {
   it('R7: "/" redirects to the dashboard', async () => {
@@ -41,18 +47,67 @@ describe('operations routes', () => {
     setWidth(1280);
     renderAt(path);
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
-    const expected = path.startsWith('/shipments') ? 'Chuyến hàng' : title;
+    const expected = MENU_LABEL[path] ?? title;
     await waitFor(() => expect(document.querySelector('.ant-menu-item-selected')?.textContent).toBe(expected));
     expect(screen.getAllByText(/Chi nhánh Hà Nội/).length).toBeGreaterThan(0);
   });
 
-  it.each(PAGES.filter(([p]) => p !== '/shipments/s12' && p !== '/dashboard'))('mobile: %s shows cards, not a table', async (path, title) => {
+  it.each(PAGES.filter(([p]) => !MENU_LABEL[p] && p !== '/dashboard' && p !== '/accounting/receivables'))('mobile: %s shows cards, not a table', async (path, title) => {
     setWidth(390);
     renderAt(path);
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
     await waitFor(() => expect(document.querySelectorAll('.ant-card-hoverable').length).toBeGreaterThan(0));
     expect(document.querySelector('.ant-table')).toBeNull();
   });
+
+  it('mobile: the receivables ledger shows cards and a totals card, not a table', async () => {
+    setWidth(390);
+    renderAt('/accounting/receivables');
+    expect(await screen.findByRole('heading', { name: 'Công nợ' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Tổng cộng')).toBeInTheDocument();
+    expect(document.querySelector('.ant-table')).toBeNull();
+  });
+
+  it('R10: an invoice detail opens "Kế toán" in the Sider', async () => {
+    setWidth(1280);
+    renderAt('/accounting/invoices/inv-h9');
+    expect(await screen.findByRole('heading', { name: '0001221 · 1C26TAA' })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.ant-menu-submenu-open')?.textContent).toContain('Kế toán'));
+  });
+
+  it('R5: searching "loi" on invoices shows the error state with retry', async () => {
+    setWidth(1280);
+    renderAt('/accounting/invoices');
+    await screen.findByText('0001221 · 1C26TAA');
+    const box = screen.getByPlaceholderText('Số hoá đơn, khách hàng, mã số thuế');
+    fireEvent.change(box, { target: { value: 'loi' } });
+    fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', keyCode: 13 });
+    expect(await screen.findByText('Không tải được hoá đơn')).toBeInTheDocument();
+    expect(screen.getByText('Thử lại').closest('button')).toBeInTheDocument();
+  });
+
+  it('R5: no matching invoice shows "no results"; "Xoá bộ lọc" brings the list back', async () => {
+    setWidth(1280);
+    renderAt('/accounting/invoices');
+    await screen.findByText('0001221 · 1C26TAA');
+    const box = screen.getByPlaceholderText('Số hoá đơn, khách hàng, mã số thuế') as HTMLInputElement;
+    fireEvent.change(box, { target: { value: 'khong-co-hoa-don' } });
+    fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', keyCode: 13 });
+    fireEvent.click(await screen.findByText('Xoá bộ lọc'));
+    expect(await screen.findByText('0001221 · 1C26TAA')).toBeInTheDocument();
+    expect(box.value).toBe('');
+  }, 20000);
+
+  it('R5: "?q=" pre-fills the invoice search; "Xoá bộ lọc" removes it from the URL', async () => {
+    setWidth(1280);
+    const router = renderAt('/accounting/invoices?q=khong-co-hoa-don');
+    const box = (await screen.findByPlaceholderText('Số hoá đơn, khách hàng, mã số thuế')) as HTMLInputElement;
+    expect(box.value).toBe('khong-co-hoa-don');
+    fireEvent.click(await screen.findByText('Xoá bộ lọc'));
+    expect(await screen.findByText('0001221 · 1C26TAA')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    expect(box.value).toBe('');
+  }, 20000);
 
   it('R2: searching "loi" on shipments shows the error state with retry', async () => {
     setWidth(1280);

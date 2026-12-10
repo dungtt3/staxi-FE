@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_VALUE, formatDate, formatDateTime, formatMoney, formatNumber, formatPercent, formatPlate, formatTime, formatWeight } from './index';
+import { EMPTY_VALUE, formatDate, formatDateTime, formatMoney, formatMoneyWords, formatNumber, formatPercent, formatPlate, formatTime, formatWeight } from './index';
 
 describe('formatMoney (R1)', () => {
   it('uses dot thousands, ₫ and a real minus sign', () => {
@@ -48,5 +48,32 @@ describe('dates and plates', () => {
     expect(formatPlate('29h12345')).toBe('29H-123.45');
     expect(formatPlate('30F-456.12')).toBe('30F-456.12');
     expect(formatPlate(' abc ')).toBe('abc');
+  });
+});
+
+describe('formatMoneyWords (R9)', () => {
+  it('reads amounts in Vietnamese', () => {
+    expect(formatMoneyWords(1250000)).toBe('Một triệu hai trăm năm mươi nghìn đồng');
+    expect(formatMoneyWords(0)).toBe('Không đồng');
+    expect(formatMoneyWords(1000000000)).toBe('Một tỷ đồng');
+    expect(formatMoneyWords(105000)).toBe('Một trăm linh năm nghìn đồng');
+  });
+  it('applies mốt, tư, lăm and mười rules', () => {
+    expect(formatMoneyWords(21)).toBe('Hai mươi mốt đồng');
+    expect(formatMoneyWords(11)).toBe('Mười một đồng');
+    expect(formatMoneyWords(15)).toBe('Mười lăm đồng');
+    expect(formatMoneyWords(14)).toBe('Mười bốn đồng');
+    expect(formatMoneyWords(34)).toBe('Ba mươi tư đồng');
+    expect(formatMoneyWords(55)).toBe('Năm mươi lăm đồng');
+    expect(formatMoneyWords(5)).toBe('Năm đồng');
+    expect(formatMoneyWords(1005)).toBe('Một nghìn không trăm linh năm đồng');
+    expect(formatMoneyWords(1000005)).toBe('Một triệu không trăm linh năm đồng');
+    expect(formatMoneyWords(27324000)).toBe('Hai mươi bảy triệu ba trăm hai mươi tư nghìn đồng');
+    expect(formatMoneyWords(2000000000000)).toBe('Hai nghìn tỷ đồng');
+  });
+  it('reads the rounded absolute value of negative or fractional amounts', () => {
+    expect(formatMoneyWords(-105000)).toBe('Một trăm linh năm nghìn đồng');
+    expect(formatMoneyWords(1250000.4)).toBe('Một triệu hai trăm năm mươi nghìn đồng');
+    expect(formatMoneyWords(Number.NaN)).toBe(EMPTY_VALUE);
   });
 });
