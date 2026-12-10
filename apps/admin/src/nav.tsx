@@ -3,17 +3,17 @@ import type { MenuProps } from 'antd';
 
 /** Menu keys are route paths. Items without a page yet are disabled until their plan lands. */
 export const NAV: NonNullable<MenuProps['items']> = [
-  { key: '/dashboard', icon: <DashboardOutlined />, label: 'Tổng quan', disabled: true },
+  { key: '/dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
   { key: '/tracking', icon: <EnvironmentOutlined />, label: 'Theo dõi xe' },
-  { key: '/shipments', icon: <CarOutlined />, label: 'Chuyến hàng', disabled: true },
+  { key: '/shipments', icon: <CarOutlined />, label: 'Chuyến hàng' },
   {
     key: 'catalog',
     icon: <DatabaseOutlined />,
     label: 'Danh mục',
     children: [
       { key: '/catalog/vehicles', label: 'Xe' },
-      { key: '/catalog/drivers', label: 'Tài xế', disabled: true },
-      { key: '/catalog/customers', label: 'Khách hàng', disabled: true },
+      { key: '/catalog/drivers', label: 'Tài xế' },
+      { key: '/catalog/customers', label: 'Khách hàng' },
     ],
   },
   { key: 'accounting', icon: <AccountBookOutlined />, label: 'Kế toán', disabled: true },
@@ -25,4 +25,9 @@ export const NAV: NonNullable<MenuProps['items']> = [
 /** Parent submenu of a route, so the Sider opens it. */
 export function parentKeyOf(path: string): string[] {
   return path.startsWith('/catalog/') ? ['catalog'] : [];
+}
+
+/** Menu key for a route: detail pages select their list (`/shipments/:id` → `/shipments`). */
+export function selectedKeyOf(path: string): string {
+  return path.startsWith('/shipments/') ? '/shipments' : path;
 }

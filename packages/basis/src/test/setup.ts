@@ -35,3 +35,14 @@ Object.defineProperty(window, 'matchMedia', {
 export function setViewport(width: number) {
   Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
 }
+
+/** jsdom has no ResizeObserver; antd Tabs, Grid and Typography ellipsis observe sizes. */
+if (!('ResizeObserver' in window)) {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(window, 'ResizeObserver', { writable: true, configurable: true, value: ResizeObserverStub });
+  Object.defineProperty(globalThis, 'ResizeObserver', { writable: true, configurable: true, value: ResizeObserverStub });
+}

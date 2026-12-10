@@ -1,10 +1,15 @@
 import { BellOutlined, SearchOutlined } from '@ant-design/icons';
 import { AppShell, TenantProvider, useDevice } from '@staxi/basis';
 import { Avatar, Badge, Button, Input, theme } from 'antd';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate, type RouteObject } from 'react-router';
 import { TENANTS } from './mock/tenants';
-import { NAV, parentKeyOf } from './nav';
+import { NAV, parentKeyOf, selectedKeyOf } from './nav';
+import { CustomersPage } from './pages/CustomersPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { DriversPage } from './pages/DriversPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
+import { ShipmentsPage } from './pages/ShipmentsPage';
 import { TrackingPage } from './pages/TrackingPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 
@@ -33,7 +38,7 @@ function ShellLayout() {
       <AppShell
         brand={{ name: 'Basis' }}
         nav={NAV}
-        selectedKey={location.pathname}
+        selectedKey={selectedKeyOf(location.pathname)}
         openKeys={parentKeyOf(location.pathname)}
         onNavigate={(key) => navigate(key)}
         headerExtra={<HeaderExtra />}
@@ -45,14 +50,20 @@ function ShellLayout() {
   );
 }
 
-export const router = createBrowserRouter([
+/** App routes; `main.tsx` mounts them in a browser router, tests in a memory router. */
+export const routes: RouteObject[] = [
   {
     element: <ShellLayout />,
     children: [
-      { index: true, element: <Navigate to="/catalog/vehicles" replace /> },
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: 'dashboard', element: <DashboardPage /> },
+      { path: 'shipments', element: <ShipmentsPage /> },
+      { path: 'shipments/:id', element: <ShipmentDetailPage /> },
       { path: 'catalog/vehicles', element: <VehiclesPage /> },
+      { path: 'catalog/drivers', element: <DriversPage /> },
+      { path: 'catalog/customers', element: <CustomersPage /> },
       { path: 'tracking', element: <TrackingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-]);
+];

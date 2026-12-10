@@ -27,6 +27,14 @@ export const ASSET_STATUS: Record<AssetStatus, StatusDef> = {
   inactive: { label: 'Ngừng', badge: 'default', color: '#8c8c8c' },
 };
 
+export type DriverStatus = 'available' | 'onTrip' | 'off';
+/** Driver availability in the catalog and on shipments. */
+export const DRIVER_STATUS: Record<DriverStatus, StatusDef> = {
+  available: { label: 'Sẵn sàng', badge: 'success', color: '#52c41a' },
+  onTrip: { label: 'Đang chạy', badge: 'processing', color: '#1677ff' },
+  off: { label: 'Nghỉ', badge: 'default', color: '#8c8c8c' },
+};
+
 export type ShipmentStatus = 'pending' | 'assigned' | 'inTransit' | 'delivered' | 'incident' | 'cancelled';
 export const SHIPMENT_STATUS: Record<ShipmentStatus, StatusDef> = {
   pending: { label: 'Chờ xử lý', badge: 'default', color: '#8c8c8c' },

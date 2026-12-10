@@ -1,4 +1,5 @@
 import { LIVE_POSITIONS, VEHICLES, type LivePosition, type Vehicle } from '../mock/vehicles';
+import { failOnSearch, requestId, ServiceError, wait } from './common';
 
 /**
  * Vehicle service. In-memory mock with latency; replace the bodies with API calls later and keep the signatures.
@@ -10,20 +11,12 @@ export interface VehicleQuery {
   status?: Vehicle['status'] | 'all';
 }
 
-export class ServiceError extends Error {
-  constructor(message: string, readonly code: number, readonly requestId: string) {
-    super(message);
-  }
-}
-
 let store: Vehicle[] = [...VEHICLES];
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const requestId = () => Math.random().toString(16).slice(2, 8);
 
 export async function listVehicles(q: VehicleQuery): Promise<Vehicle[]> {
   await wait(500);
+  failOnSearch(q.search);
   const search = q.search?.trim().toLowerCase() ?? '';
-  if (search === 'loi') throw new ServiceError('Service unavailable', 503, requestId());
   return store.filter(
     (v) =>
       v.tenantId === q.tenantId &&
@@ -38,6 +31,22 @@ export async function saveVehicle(input: Omit<Vehicle, 'id' | 'updatedAt'> & { i
   const saved: Vehicle = { ...input, id: input.id ?? `v${Date.now()}`, updatedAt: new Date().toISOString() };
   store = input.id ? store.map((v) => (v.id === input.id ? saved : v)) : [saved, ...store];
   return saved;
+}
+
+/** Active vehicles of a tenant (for assigning to shipments). */
+export async function activeVehicles(tenantId: string): Promise<Vehicle[]> {
+  await wait(300);
+  return store.filter((v) => v.tenantId === tenantId && v.status === 'active');
+}
+
+/** Current vehicles of a tenant, without latency (for other mock services). */
+export function vehiclesOf(tenantId: string): Vehicle[] {
+  return store.filter((v) => v.tenantId === tenantId);
+}
+
+/** One vehicle by id, or `undefined`. */
+export function findVehicle(id: string): Vehicle | undefined {
+  return store.find((v) => v.id === id);
 }
 
 export async function deleteVehicle(id: string): Promise<void> {

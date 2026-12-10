@@ -1,9 +1,10 @@
 import { DownloadOutlined, EditOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
-import { ASSET_STATUS, DataState, formatNumber, formatPlate, PageContainer, Section, tableStateProps, useConfirm, useDevice, useTenant, type AssetStatus, type DataStatus } from '@staxi/basis';
+import { ASSET_STATUS, DataState, formatNumber, formatPlate, PageContainer, Section, tableStateProps, useConfirm, useDevice, useTenant, type AssetStatus } from '@staxi/basis';
 import { App, Badge, Button, Card, Col, Drawer, Dropdown, Flex, Form, Input, InputNumber, Row, Segmented, Select, Space, Switch, Table, Tooltip, Typography } from 'antd';
-import { useCallback, useEffect, useState, type Key } from 'react';
+import { useEffect, useState, type Key } from 'react';
+import { useListData } from '../hooks/useListData';
 import { VEHICLE_TYPES, type Vehicle } from '../mock/vehicles';
-import { deleteVehicle, listVehicles, saveVehicle, ServiceError } from '../services/vehicles';
+import { deleteVehicle, listVehicles, saveVehicle } from '../services/vehicles';
 
 type Filter = AssetStatus | 'all';
 interface FormValues { plate: string; type: string; capacityKg?: number; driver?: string; gpsImei?: string; active: boolean }
@@ -17,28 +18,16 @@ export function VehiclesPage() {
   const [search, setSearch] = useState('');
   const [searchText, setSearchText] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [rows, setRows] = useState<Vehicle[]>([]);
-  const [status, setStatus] = useState<DataStatus>('loading');
-  const [error, setError] = useState<{ code?: number; requestId?: string; at?: Date }>();
   const [selected, setSelected] = useState<Key[]>([]);
   const [editing, setEditing] = useState<Vehicle | 'new' | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<FormValues>();
 
-  const load = useCallback(async () => {
-    setStatus((s) => (s === 'ready' ? 'refreshing' : 'loading'));
-    try {
-      const data = await listVehicles({ tenantId: tenant.id, search, status: filter });
-      setRows(data);
-      setStatus(data.length ? 'ready' : search || filter !== 'all' ? 'noResults' : 'empty');
-    } catch (e) {
-      const err = e instanceof ServiceError ? e : undefined;
-      setError({ code: err?.code, requestId: err?.requestId, at: new Date() });
-      setStatus('error');
-    }
-  }, [tenant.id, search, filter]);
-
-  useEffect(() => { void load(); }, [load]);
+  const { rows, status, error, reload: load } = useListData(
+    () => listVehicles({ tenantId: tenant.id, search, status: filter }),
+    [tenant.id, search, filter],
+    !!search || filter !== 'all',
+  );
   useEffect(() => setSelected([]), [tenant.id]);
 
   const openForm = (v: Vehicle | 'new') => {
